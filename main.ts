@@ -4,10 +4,11 @@
 //
 // The house scores the posts themselves on X; this program's only job is
 // to carry POSTS.json from the repository root into the output directory
-// the harness names, unchanged, every run. It reads two environment
-// variables when they are set — MAKEFUN_BOT_DIR (where this file lives)
-// and MAKEFUN_OUTPUT_DIR (where the copy belongs) — and falls back to the
-// working directory for both.
+// the harness names, unchanged, every run — after checking the list is
+// well formed (1 to 4 of the account's own status addresses). It reads
+// two environment variables when they are set — MAKEFUN_BOT_DIR (where
+// this file lives) and MAKEFUN_OUTPUT_DIR (where the copy belongs) — and
+// falls back to the working directory for both.
 
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -28,4 +29,14 @@ const handed = JSON.parse(
   (await import("node:fs")).readFileSync(listPath, "utf8"),
 ) as { posts?: unknown };
 const count = Array.isArray(handed.posts) ? handed.posts.length : 0;
+if (!Array.isArray(handed.posts) || count === 0 || count > 4) {
+  console.error("lucy-boost-2: POSTS.json must list 1 to 4 posts");
+  process.exit(1);
+}
+for (const post of handed.posts) {
+  if (typeof post !== "string" || !/^https:\/\/(x\.com|twitter\.com)\/.+\/status\/\d+$/.test(post)) {
+    console.error(`lucy-boost-2: bad post address in POSTS.json: ${post}`);
+    process.exit(1);
+  }
+}
 console.log(`lucy-boost-2: handed in ${count} post(s)`);
